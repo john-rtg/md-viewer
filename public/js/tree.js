@@ -1,6 +1,31 @@
 import { getTree } from './api.js';
 
-export async function renderTree(containerEl, { onOpenFile }) {
+function addCreateControl(parentRelPath, onCreateFile, refresh) {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'new-file-control';
+  btn.textContent = '+';
+  btn.title = 'New file';
+
+  btn.addEventListener('click', async (event) => {
+    event.stopPropagation();
+    let filename = '';
+    for (;;) {
+      filename = window.prompt('New file name:', filename);
+      if (filename === null) return;
+      const result = await onCreateFile(parentRelPath, filename);
+      if (result && result.ok) {
+        await refresh();
+        return;
+      }
+      window.alert((result && result.error) || 'Could not create file.');
+    }
+  });
+
+  return btn;
+}
+
+export async function renderTree(containerEl, { onOpenFile, onCreateFile }) {
   async function renderFolder(ul, relPath) {
     const { entries } = await getTree(relPath);
     ul.innerHTML = '';
@@ -18,6 +43,13 @@ export async function renderTree(containerEl, { onOpenFile }) {
         const childUl = document.createElement('ul');
         childUl.hidden = true;
 
+        const expand = async () => {
+          await renderFolder(childUl, entry.path);
+          childUl.dataset.loaded = 'true';
+          childUl.hidden = false;
+          li.dataset.expanded = 'true';
+        };
+
         label.addEventListener('click', async () => {
           const expanded = li.dataset.expanded === 'true';
           if (expanded) {
@@ -26,14 +58,17 @@ export async function renderTree(containerEl, { onOpenFile }) {
             return;
           }
           if (childUl.dataset.loaded !== 'true') {
-            await renderFolder(childUl, entry.path);
-            childUl.dataset.loaded = 'true';
+            await expand();
+          } else {
+            childUl.hidden = false;
+            li.dataset.expanded = 'true';
           }
-          childUl.hidden = false;
-          li.dataset.expanded = 'true';
         });
 
         li.appendChild(label);
+        if (onCreateFile) {
+          li.appendChild(addCreateControl(entry.path, onCreateFile, expand));
+        }
         li.appendChild(childUl);
       } else {
         li.classList.add('file');
@@ -46,7 +81,13 @@ export async function renderTree(containerEl, { onOpenFile }) {
   }
 
   containerEl.innerHTML = '';
+
   const rootUl = document.createElement('ul');
+  const refreshRoot = () => renderFolder(rootUl, '');
+
+  if (onCreateFile) {
+    containerEl.appendChild(addCreateControl('', onCreateFile, refreshRoot));
+  }
   containerEl.appendChild(rootUl);
-  await renderFolder(rootUl, '');
+  await refreshRoot();
 }

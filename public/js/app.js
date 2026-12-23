@@ -1,4 +1,4 @@
-import { getFile } from './api.js';
+import { getFile, createFile } from './api.js';
 import { createTabManager } from './tabs.js';
 import { renderTree } from './tree.js';
 import { createEditor } from './editor.js';
@@ -25,8 +25,27 @@ async function onOpenFile(relPath) {
   tabManager.openTab(relPath, content, mtimeMs);
 }
 
+async function onCreateFile(parentRelPath, filename) {
+  const trimmed = (filename || '').trim();
+  if (!trimmed) return { ok: false, error: 'Filename is required.' };
+
+  const name = trimmed.endsWith('.md') ? trimmed : `${trimmed}.md`;
+  const relPath = parentRelPath ? `${parentRelPath}/${name}` : name;
+
+  try {
+    const { mtimeMs } = await createFile(relPath);
+    tabManager.openTab(relPath, '', mtimeMs);
+    return { ok: true };
+  } catch (err) {
+    if (err.status === 409) {
+      return { ok: false, error: `"${name}" already exists.` };
+    }
+    throw err;
+  }
+}
+
 document.addEventListener('DOMContentLoaded', () => {
-  renderTree(treeEl, { onOpenFile });
+  renderTree(treeEl, { onOpenFile, onCreateFile });
 });
 
 document.addEventListener('keydown', (event) => {
