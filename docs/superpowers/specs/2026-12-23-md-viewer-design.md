@@ -99,7 +99,7 @@ built.
 
 1. **Node.js + Express + vanilla JS frontend** (chosen) — no build step,
    `markdown-it` for rendering, `highlight.js` for code highlighting,
-   `Pico.css` (vendored, single file) for modern baseline styling with
+   `Blades CSS` (vendored, single file) for modern baseline styling with
    built-in light/dark CSS variables. JSON file on a persisted volume
    for app state (recent folders, theme).
 2. **Python + Flask + server-rendered pages (htmx)** — same shape,
@@ -118,12 +118,15 @@ built.
 - Backend: Node.js + Express.
 - Markdown rendering: `markdown-it`.
 - Code syntax highlighting: `highlight.js`.
-- Styling: vendored `Pico.css` as a base layer, with custom CSS on top
-  for the file tree / split-pane / modal; light + dark theme toggle
-  backed by Pico's CSS variables, preference persisted in the app-state
-  file (not just browser local storage, so it's consistent if opened
-  from a different browser on the same machine — browser local storage
-  as a fast-path default is fine too, builder's call).
+- Styling: vendored `Blades CSS` (`@sveti/blades`, MIT-licensed, the
+  maintained successor to Pico CSS after Pico's discontinuation — same
+  `--pico-*` CSS variables and `data-theme` attribute, so it's a true
+  drop-in) as a base layer, with custom CSS on top for the file tree /
+  split-pane / modal; light + dark theme toggle backed by those CSS
+  variables, preference persisted in the app-state file (not just
+  browser local storage, so it's consistent if opened from a different
+  browser on the same machine — browser local storage as a fast-path
+  default is fine too, builder's call).
 - Root mount: `C:\webs` (host) → read/write into the container.
 - App state (recent folders, theme) persisted via a separate named
   Docker volume, as a small JSON file — not SQLite, since the data is

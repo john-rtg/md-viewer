@@ -6,7 +6,7 @@ const rootDir = path.join(__dirname, '..');
 const vendorDir = path.join(rootDir, 'public', 'vendor');
 const entryPath = path.join(__dirname, 'vendor-entry.js');
 const bundlePath = path.join(vendorDir, 'libs.bundle.js');
-const picoSrc = path.join(rootDir, 'node_modules', '@picocss', 'pico', 'css', 'pico.min.css');
+const picoSrc = path.join(rootDir, 'node_modules', '@sveti', 'blades', 'css', 'pico.min.css');
 const picoDest = path.join(vendorDir, 'pico.min.css');
 
 fs.mkdirSync(vendorDir, { recursive: true });
