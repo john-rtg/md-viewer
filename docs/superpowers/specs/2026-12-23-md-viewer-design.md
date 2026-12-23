@@ -44,10 +44,18 @@ built.
 - Light/dark theme toggle, remembered across sessions.
 - Zero runtime dependency on the public internet — everything the
   browser loads ships inside the Docker image.
-- Bind to `127.0.0.1` (loopback) only — not reachable from the LAN.
-  There is no login/auth (by design, single-user-per-laptop), so
-  loopback-only binding is what actually keeps the files private; this
-  is load-bearing for the "no chance of leakage" goal, not a detail.
+- Reachable from loopback only — not from the LAN. There is no
+  login/auth (by design, single-user-per-laptop), so this is load-bearing
+  for the "no chance of leakage" goal, not a detail. In the Docker
+  deployment this guarantee comes from the docker-compose port mapping
+  (`127.0.0.1:7417:7417` on the host side), not from the app's own bind
+  address: the container's internal server must bind `0.0.0.0` (so
+  Docker's port-forwarding, which reaches the container via its bridge
+  interface, can deliver traffic to it at all — binding the app itself
+  to `127.0.0.1` inside the container makes it unreachable through
+  Docker's NAT and breaks the whole thing). Outside Docker (e.g. running
+  `npm start` directly on a laptop), binding the app to `127.0.0.1` is
+  the correct and safe default, since there's no NAT layer to traverse.
 
 ## Non-goals
 

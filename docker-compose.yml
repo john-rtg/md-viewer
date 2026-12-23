@@ -1,0 +1,16 @@
+services:
+  md-viewer:
+    build: .
+    ports:
+      - "127.0.0.1:7417:7417"
+    volumes:
+      - "C:\\webs:/webs"
+      - "mdviewer-state:/appstate"
+    environment:
+      - HOST=0.0.0.0
+      - PORT=7417
+      - WEBS_ROOT=/webs
+      - STATE_DIR=/appstate
+
+volumes:
+  mdviewer-state:

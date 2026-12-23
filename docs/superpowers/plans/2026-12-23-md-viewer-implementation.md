@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - Zero runtime network calls — every browser asset (JS, CSS) is vendored into the Docker image at build time; nothing is fetched from a CDN or any external host at runtime.
-- The server binds to `127.0.0.1` only, never `0.0.0.0` — there is no auth layer, so loopback-only binding is what keeps files private.
+- The service must be reachable from loopback only, never the LAN — there is no auth layer, so this is what keeps files private. In Docker, that guarantee comes from docker-compose's `127.0.0.1:` host-side port mapping; the container's internal app binds `0.0.0.0` so Docker's port-forwarding can reach it at all (binding the app itself to `127.0.0.1` inside a container breaks Docker's NAT entirely — confirmed via manual Task 14 verification). Outside Docker, binding the app to `127.0.0.1` directly is correct.
 - The markdown root is mounted from the host at `C:\webs`; inside the container its path is configurable via `WEBS_ROOT` (default `/webs`).
 - App state (theme, recent folders, open tabs, active tab) persists as a flat JSON file on a separate path from the markdown root, configurable via `STATE_DIR` (default `/appstate`), never inside `WEBS_ROOT`.
 - Only folders and `.md` files are ever listed, opened, created, or written — no other file type, and no delete/rename.
