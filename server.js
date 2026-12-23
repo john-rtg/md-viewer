@@ -15,6 +15,7 @@ function createApp(configOverrides = {}) {
   });
 
   app.use('/api', createApiRouter({ websRoot: config.websRoot, stateFilePath }));
+  app.use(express.static(path.join(__dirname, 'public')));
 
   return app;
 }

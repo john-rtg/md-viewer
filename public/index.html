@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Markdown Viewer</title>
+  <link rel="stylesheet" href="vendor/pico.min.css" />
+  <link rel="stylesheet" href="css/app.css" />
+</head>
+<body>
+  <div id="app-layout">
+    <aside id="file-tree-pane">
+      <div id="file-tree-toolbar">
+        <button id="new-file-btn" type="button">+ New file</button>
+        <button id="theme-toggle" type="button">Toggle theme</button>
+        <button id="cheatsheet-trigger" type="button">Cheatsheet</button>
+      </div>
+      <nav id="file-tree"></nav>
+    </aside>
+    <main id="main-pane">
+      <div id="tab-bar"></div>
+      <div id="editor-preview-split">
+        <textarea id="editor" spellcheck="false"></textarea>
+        <div id="preview"></div>
+      </div>
+    </main>
+  </div>
+
+  <dialog id="cheatsheet-modal"></dialog>
+
+  <script src="vendor/libs.bundle.js"></script>
+</body>
+</html>

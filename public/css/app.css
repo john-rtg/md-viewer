@@ -1,0 +1,61 @@
+html, body {
+  height: 100%;
+  margin: 0;
+}
+
+#app-layout {
+  display: grid;
+  grid-template-columns: 250px 1fr;
+  height: 100vh;
+}
+
+#file-tree-pane {
+  border-right: 1px solid var(--pico-muted-border-color);
+  overflow-y: auto;
+  padding: var(--pico-spacing);
+  background: var(--pico-background-color);
+}
+
+#file-tree-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+#main-pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+#tab-bar {
+  display: flex;
+  gap: 0.25rem;
+  border-bottom: 1px solid var(--pico-muted-border-color);
+  padding: 0.25rem;
+  overflow-x: auto;
+}
+
+#editor-preview-split {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 0;
+}
+
+#editor {
+  width: 100%;
+  height: 100%;
+  resize: none;
+  border: none;
+  border-right: 1px solid var(--pico-muted-border-color);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  padding: var(--pico-spacing);
+  box-sizing: border-box;
+}
+
+#preview {
+  overflow-y: auto;
+  padding: var(--pico-spacing);
+}
