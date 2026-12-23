@@ -57,7 +57,7 @@ export function createTabManager(tabBarEl, { onActivate } = {}) {
       activePath = remaining.length ? remaining[remaining.length - 1] : null;
     }
     render();
-    if (activePath && onActivate) onActivate(activePath, tabs.get(activePath));
+    if (onActivate) onActivate(activePath, activePath ? tabs.get(activePath) : null);
   }
 
   function setDirty(relPath, isDirty) {
