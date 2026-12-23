@@ -1,4 +1,5 @@
 const express = require('express');
+const { loadConfig } = require('./lib/config');
 
 function createApp() {
   const app = express();
@@ -11,8 +12,9 @@ function createApp() {
 }
 
 if (require.main === module) {
+  const config = loadConfig();
   const app = createApp();
-  app.listen(7417, '127.0.0.1');
+  app.listen(config.port, config.host);
 }
 
 module.exports = { createApp };
