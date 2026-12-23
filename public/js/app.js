@@ -9,6 +9,7 @@ const treeEl = document.getElementById('file-tree');
 const tabBarEl = document.getElementById('tab-bar');
 const previewEl = document.getElementById('preview');
 const editorEl = document.getElementById('editor');
+const saveBtn = document.getElementById('save-btn');
 
 const MAX_RECENT_FOLDERS = 10;
 
@@ -84,6 +85,11 @@ function showError(message) {
   banner.hidden = false;
 }
 
+function updateSaveButton() {
+  const active = tabManager.getActive();
+  saveBtn.disabled = !active || !tabManager.isDirty(active);
+}
+
 const tabManager = createTabManager(tabBarEl, {
   onActivate(relPath, tab) {
     if (tab) {
@@ -92,14 +98,30 @@ const tabManager = createTabManager(tabBarEl, {
       editorEl.value = '';
       previewEl.innerHTML = '';
     }
+    updateSaveButton();
     scheduleSave();
   },
   onTabsChanged() {
+    updateSaveButton();
     scheduleSave();
   },
 });
 
 const editor = createEditor(editorEl, previewEl, tabManager);
+
+async function saveActiveFile() {
+  if (!tabManager.getActive()) return;
+  try {
+    await editor.save();
+  } catch (err) {
+    showError(err.message || 'Could not save file.');
+  } finally {
+    updateSaveButton();
+  }
+}
+
+saveBtn.addEventListener('click', saveActiveFile);
+editorEl.addEventListener('input', updateSaveButton);
 
 async function onOpenFile(relPath) {
   try {
@@ -168,6 +190,7 @@ async function restoreSession() {
   if (state.activeTab && tabManager.getAllPaths().includes(state.activeTab)) {
     tabManager.openTab(state.activeTab);
   }
+  updateSaveButton();
 }
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -181,9 +204,7 @@ document.addEventListener('keydown', (event) => {
   const isSaveShortcut = (event.ctrlKey || event.metaKey) && event.key === 's';
   if (isSaveShortcut) {
     event.preventDefault();
-    if (tabManager.getActive()) {
-      editor.save().catch((err) => showError(err.message || 'Could not save file.'));
-    }
+    saveActiveFile();
   }
 });
 

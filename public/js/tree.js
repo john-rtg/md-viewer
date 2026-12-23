@@ -36,6 +36,9 @@ export async function renderTree(containerEl, { onOpenFile, onCreateFile }) {
         li.classList.add('folder');
         li.dataset.expanded = 'false';
 
+        const row = document.createElement('div');
+        row.className = 'folder-row';
+
         const label = document.createElement('span');
         label.className = 'folder-label';
         label.textContent = entry.name;
@@ -65,10 +68,11 @@ export async function renderTree(containerEl, { onOpenFile, onCreateFile }) {
           }
         });
 
-        li.appendChild(label);
+        row.appendChild(label);
         if (onCreateFile) {
-          li.appendChild(addCreateControl(entry.path, onCreateFile, expand));
+          row.appendChild(addCreateControl(entry.path, onCreateFile, expand));
         }
+        li.appendChild(row);
         li.appendChild(childUl);
       } else {
         li.classList.add('file');
