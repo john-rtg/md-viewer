@@ -38,3 +38,24 @@ test('saveState creates the parent directory if it does not exist yet', () => {
   saveState(statePath, state);
   assert.deepEqual(loadState(statePath), state);
 });
+
+test('loadState returns defaults when the file contains valid JSON null', () => {
+  const dir = tempDir();
+  const statePath = path.join(dir, 'state.json');
+  fs.writeFileSync(statePath, 'null');
+  assert.deepEqual(loadState(statePath), DEFAULT_STATE);
+});
+
+test('loadState returns defaults when the file contains a JSON array', () => {
+  const dir = tempDir();
+  const statePath = path.join(dir, 'state.json');
+  fs.writeFileSync(statePath, '[]');
+  assert.deepEqual(loadState(statePath), DEFAULT_STATE);
+});
+
+test('loadState sanitizes a wrong-shaped object, filling in defaults for bad fields', () => {
+  const dir = tempDir();
+  const statePath = path.join(dir, 'state.json');
+  fs.writeFileSync(statePath, JSON.stringify({ openTabs: 5, theme: 'purple' }));
+  assert.deepEqual(loadState(statePath), DEFAULT_STATE);
+});

@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const http = require('node:http');
 const { createApp } = require('../server');
 const { DEFAULT_STATE } = require('../lib/appState');
 
@@ -138,5 +139,104 @@ test('PUT /api/state persists and GET /api/state reflects it', async (t) => {
     const getRes = await fetch(`${base}/api/state`);
     const body = await getRes.json();
     assert.deepEqual(body, newState);
+  });
+});
+
+test('PUT /api/file accepts a payload larger than the old 100KB default limit', async (t) => {
+  await withServer(t, async (base) => {
+    const getRes = await fetch(`${base}/api/file?path=notes.md`);
+    const { mtimeMs } = await getRes.json();
+
+    const bigContent = 'x'.repeat(150000);
+    const putRes = await fetch(`${base}/api/file`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ path: 'notes.md', content: bigContent, expectedMtimeMs: mtimeMs }),
+    });
+    assert.equal(putRes.status, 200);
+  });
+});
+
+test('responses include a Content-Security-Policy header restricting to self', async (t) => {
+  await withServer(t, async (base) => {
+    const res = await fetch(`${base}/`);
+    const csp = res.headers.get('content-security-policy');
+    assert.ok(csp, 'expected a Content-Security-Policy header');
+    assert.match(csp, /default-src 'self'/);
+  });
+});
+
+test('rejects a request whose Host header is not loopback (DNS rebinding protection)', async (t) => {
+  await withServer(t, async (base) => {
+    const { port } = new URL(base);
+    const result = await new Promise((resolve, reject) => {
+      const req = http.request(
+        { hostname: '127.0.0.1', port, path: '/healthz', method: 'GET', headers: { Host: 'evil.example' } },
+        (res) => {
+          let body = '';
+          res.on('data', (chunk) => (body += chunk));
+          res.on('end', () => resolve({ status: res.statusCode, body }));
+        }
+      );
+      req.on('error', reject);
+      req.end();
+    });
+    assert.equal(result.status, 403);
+  });
+});
+
+test('allows a request whose Host header is 127.0.0.1 with the mapped port', async (t) => {
+  await withServer(t, async (base) => {
+    const res = await fetch(`${base}/healthz`);
+    assert.equal(res.status, 200);
+  });
+});
+
+test('a filename containing a literal % round-trips through create/list/read/write', async (t) => {
+  await withServer(t, async (base) => {
+    const createRes = await fetch(`${base}/api/file`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ path: '100%.md' }),
+    });
+    assert.equal(createRes.status, 201);
+
+    const treeRes = await fetch(`${base}/api/tree?path=`);
+    const tree = await treeRes.json();
+    assert.ok(tree.entries.some((e) => e.name === '100%.md'));
+
+    const readRes = await fetch(`${base}/api/file?path=${encodeURIComponent('100%.md')}`);
+    assert.equal(readRes.status, 200);
+
+    const { mtimeMs } = await readRes.json();
+    const writeRes = await fetch(`${base}/api/file`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ path: '100%.md', content: 'updated', expectedMtimeMs: mtimeMs }),
+    });
+    assert.equal(writeRes.status, 200);
+  });
+});
+
+test('GET /api/asset serves an image file with the right content-type', async (t) => {
+  await withServer(t, async (base, { websRoot }) => {
+    fs.mkdirSync(path.join(websRoot, 'assets'), { recursive: true });
+    fs.writeFileSync(path.join(websRoot, 'assets', 'pic.png'), Buffer.from([1, 2, 3]));
+
+    const res = await fetch(`${base}/api/asset?path=${encodeURIComponent('assets/pic.png')}`);
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get('content-type'), 'image/png');
+    const buf = Buffer.from(await res.arrayBuffer());
+    assert.deepEqual(buf, Buffer.from([1, 2, 3]));
+  });
+});
+
+test('GET /api/asset rejects a non-image extension and a traversal attempt', async (t) => {
+  await withServer(t, async (base) => {
+    const nonImage = await fetch(`${base}/api/asset?path=notes.md`);
+    assert.equal(nonImage.status, 400);
+
+    const traversal = await fetch(`${base}/api/asset?path=..%2F..%2Fetc%2Fx.png`);
+    assert.equal(traversal.status, 400);
   });
 });

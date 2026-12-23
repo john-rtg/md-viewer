@@ -63,28 +63,52 @@ function touchRecentFolder(relPath) {
   renderRecentFolders();
 }
 
+function showError(message) {
+  let banner = document.getElementById('error-banner');
+  if (!banner) {
+    banner = document.createElement('div');
+    banner.id = 'error-banner';
+    const dismiss = document.createElement('button');
+    dismiss.type = 'button';
+    dismiss.textContent = '\u00d7';
+    dismiss.addEventListener('click', () => {
+      banner.hidden = true;
+    });
+    const text = document.createElement('span');
+    text.className = 'error-banner-text';
+    banner.appendChild(text);
+    banner.appendChild(dismiss);
+    document.body.prepend(banner);
+  }
+  banner.querySelector('.error-banner-text').textContent = message;
+  banner.hidden = false;
+}
+
 const tabManager = createTabManager(tabBarEl, {
   onActivate(relPath, tab) {
     if (tab) {
-      editor.loadContent(relPath, tab.content, tab.mtimeMs);
+      editor.loadContent(relPath, tab.content);
     } else {
       editorEl.value = '';
       previewEl.innerHTML = '';
     }
     scheduleSave();
   },
-});
-
-const editor = createEditor(editorEl, previewEl, {
-  onDirtyChange(isDirty) {
-    tabManager.setDirty(tabManager.getActive(), isDirty);
+  onTabsChanged() {
+    scheduleSave();
   },
 });
 
+const editor = createEditor(editorEl, previewEl, tabManager);
+
 async function onOpenFile(relPath) {
-  const { content, mtimeMs } = await getFile(relPath);
-  touchRecentFolder(relPath);
-  tabManager.openTab(relPath, content, mtimeMs);
+  try {
+    const { content, mtimeMs } = await getFile(relPath);
+    touchRecentFolder(relPath);
+    tabManager.openTab(relPath, content, mtimeMs);
+  } catch (err) {
+    showError(err.message || `Could not open "${relPath}".`);
+  }
 }
 
 async function onCreateFile(parentRelPath, filename) {
@@ -103,7 +127,18 @@ async function onCreateFile(parentRelPath, filename) {
     if (err.status === 409) {
       return { ok: false, error: `"${name}" already exists.` };
     }
-    throw err;
+    return { ok: false, error: err.message || 'Could not create file.' };
+  }
+}
+
+async function createFileAtRoot() {
+  let filename = '';
+  for (;;) {
+    filename = window.prompt('New file name:', filename);
+    if (filename === null) return;
+    const result = await onCreateFile('', filename);
+    if (result.ok) return;
+    window.alert(result.error || 'Could not create file.');
   }
 }
 
@@ -139,12 +174,22 @@ document.addEventListener('DOMContentLoaded', () => {
   renderTree(treeEl, { onOpenFile, onCreateFile });
   restoreSession();
   initCheatsheet(document.getElementById('cheatsheet-trigger'), document.getElementById('cheatsheet-modal'));
+  document.getElementById('new-file-btn').addEventListener('click', createFileAtRoot);
 });
 
 document.addEventListener('keydown', (event) => {
   const isSaveShortcut = (event.ctrlKey || event.metaKey) && event.key === 's';
   if (isSaveShortcut) {
     event.preventDefault();
-    if (tabManager.getActive()) editor.save();
+    if (tabManager.getActive()) {
+      editor.save().catch((err) => showError(err.message || 'Could not save file.'));
+    }
+  }
+});
+
+window.addEventListener('beforeunload', (event) => {
+  if (tabManager.anyDirty()) {
+    event.preventDefault();
+    event.returnValue = '';
   }
 });
