@@ -1,30 +1,22 @@
 import { getFile } from './api.js';
 import { createTabManager } from './tabs.js';
 import { renderTree } from './tree.js';
+import { createEditor } from './editor.js';
 
 const treeEl = document.getElementById('file-tree');
 const tabBarEl = document.getElementById('tab-bar');
 const previewEl = document.getElementById('preview');
 const editorEl = document.getElementById('editor');
 
-function renderPreview(content) {
-  const md = window.markdownit({
-    html: false,
-    highlight(str) {
-      try {
-        return window.hljs.highlightAuto(str).value;
-      } catch {
-        return '';
-      }
-    },
-  });
-  previewEl.innerHTML = md.render(content || '');
-}
-
 const tabManager = createTabManager(tabBarEl, {
   onActivate(relPath, tab) {
-    editorEl.value = tab.content;
-    renderPreview(tab.content);
+    editor.loadContent(relPath, tab.content, tab.mtimeMs);
+  },
+});
+
+const editor = createEditor(editorEl, previewEl, {
+  onDirtyChange(isDirty) {
+    tabManager.setDirty(tabManager.getActive(), isDirty);
   },
 });
 
@@ -35,4 +27,12 @@ async function onOpenFile(relPath) {
 
 document.addEventListener('DOMContentLoaded', () => {
   renderTree(treeEl, { onOpenFile });
+});
+
+document.addEventListener('keydown', (event) => {
+  const isSaveShortcut = (event.ctrlKey || event.metaKey) && event.key === 's';
+  if (isSaveShortcut) {
+    event.preventDefault();
+    if (tabManager.getActive()) editor.save();
+  }
 });

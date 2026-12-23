@@ -45,6 +45,12 @@ export function createTabManager(tabBarEl, { onActivate } = {}) {
   }
 
   function closeTab(relPath) {
+    const tab = tabs.get(relPath);
+    if (tab && tab.dirty) {
+      const name = relPath.split('/').pop();
+      const discard = window.confirm(`Discard unsaved changes to ${name}?`);
+      if (!discard) return;
+    }
     tabs.delete(relPath);
     if (activePath === relPath) {
       const remaining = [...tabs.keys()];
