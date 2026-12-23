@@ -12,7 +12,7 @@
     "build:vendor": "node scripts/build-vendor.js"
   },
   "dependencies": {
-    "express": "^4.19.2"
+    "express": "^5.3.0"
   },
   "devDependencies": {
     "@sveti/blades": "^3.1.6",
