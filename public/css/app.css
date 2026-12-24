@@ -105,9 +105,30 @@ html, body {
 
 #editor-toolbar {
   display: flex;
-  justify-content: flex-end;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
   padding: 0.25rem 0.5rem;
   border-bottom: 1px solid var(--pico-muted-border-color);
+}
+
+#format-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.toolbar-format-btn {
+  width: auto;
+  padding: 0.2rem 0.5rem;
+  font-size: 0.8rem;
+}
+
+.toolbar-separator {
+  width: 1px;
+  align-self: stretch;
+  background: var(--pico-muted-border-color);
+  margin: 0 0.1rem;
 }
 
 #save-btn {

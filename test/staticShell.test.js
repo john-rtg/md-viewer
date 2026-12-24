@@ -10,6 +10,7 @@ const REQUIRED_IDS = [
   'tab-bar',
   'editor',
   'preview',
+  'format-toolbar',
   'theme-toggle',
   'new-file-btn',
   'cheatsheet-trigger',

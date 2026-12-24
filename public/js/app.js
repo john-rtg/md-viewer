@@ -4,6 +4,7 @@ import { renderTree } from './tree.js';
 import { createEditor } from './editor.js';
 import { initTheme } from './theme.js';
 import { initCheatsheet } from './cheatsheet.js';
+import { initToolbar } from './toolbar.js';
 
 const treeEl = document.getElementById('file-tree');
 const tabBarEl = document.getElementById('tab-bar');
@@ -197,6 +198,7 @@ document.addEventListener('DOMContentLoaded', () => {
   renderTree(treeEl, { onOpenFile, onCreateFile });
   restoreSession();
   initCheatsheet(document.getElementById('cheatsheet-trigger'), document.getElementById('cheatsheet-modal'));
+  initToolbar(document.getElementById('format-toolbar'), editorEl);
   document.getElementById('new-file-btn').addEventListener('click', createFileAtRoot);
 });
 
